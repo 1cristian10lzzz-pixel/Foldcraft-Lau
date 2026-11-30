@@ -18,14 +18,15 @@ replacements = {
     'versionName = "%d.%02d-alpha.2".format(mobileGlVersionMajor, mobileGlVersionMinor)': 'versionName = "0.1.0-alpha"',
     'minMCVer = null,': 'minMCVer = "1.12.2",',
     'maxMCVer = null,': 'maxMCVer = "1.12.2",',
-    'minMCVer = "",': 'minMCVer = "1.12.2",',
-    'maxMCVer = "",': 'maxMCVer = "1.12.2",',
+    'minMCVer = ""': 'minMCVer = "1.12.2"',
+    'maxMCVer = ""': 'maxMCVer = "1.12.2"',
 }
 for old, new in replacements.items():
     count = gradle.count(old)
-    if count != 1:
-        raise SystemExit(f"expected exactly one occurrence of {old!r}, found {count}; upstream changed, review patch")
-    gradle = gradle.replace(old, new, 1)
+    expected = 2 if old == 'displayName = "MobileGL"' else 1
+    if count != expected:
+        raise SystemExit(f"expected {expected} occurrence(s) of {old!r}, found {count}; upstream changed, review patch")
+    gradle = gradle.replace(old, new)
 
 legacy_backend = 'put("MOBILEGL_BACKEND_TYPE", "DirectGLES")'
 if gradle.count(legacy_backend) != 2:
