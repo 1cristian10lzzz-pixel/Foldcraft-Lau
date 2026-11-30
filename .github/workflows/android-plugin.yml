@@ -25,6 +25,9 @@ jobs:
       - name: Checkout FoldCraft Renderer
         uses: actions/checkout@v4
 
+      - name: Test FoldCraft profile patch
+        run: python3 scripts/test_prepare_mobilegl.py
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
