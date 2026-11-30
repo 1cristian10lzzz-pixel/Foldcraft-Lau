@@ -53,7 +53,8 @@ jobs:
           git -C MobileGL submodule update --init --recursive
 
       - name: Prepare glslang sources
-        run: python3 MobileGL/3rdparty/glslang/update_glslang_sources.py
+        working-directory: MobileGL/3rdparty/glslang
+        run: python3 update_glslang_sources.py
 
       - name: Apply FoldCraft profile
         run: |
