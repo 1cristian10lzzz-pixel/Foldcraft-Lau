@@ -16,6 +16,10 @@ replacements = {
     'manifestPlaceholders["appLabel"] = "MobileGL"': 'manifestPlaceholders["appLabel"] = "FoldCraft Renderer"',
     'customizable("MOBILEGL_FRAMES_IN_FLIGHT", "3",': 'customizable("MOBILEGL_FRAMES_IN_FLIGHT", "2",',
     'versionName = "%d.%02d-alpha.2".format(mobileGlVersionMajor, mobileGlVersionMinor)': 'versionName = "0.1.0-alpha"',
+    'minMCVer = null,': 'minMCVer = "1.12.2",',
+    'maxMCVer = null,': 'maxMCVer = "1.12.2",',
+    'minMCVer = "",': 'minMCVer = "1.12.2",',
+    'maxMCVer = "",': 'maxMCVer = "1.12.2",',
 }
 for old, new in replacements.items():
     count = gradle.count(old)
@@ -30,4 +34,4 @@ strings = strings.replace(old_label, '<string name="app_name">FoldCraft Renderer
 
 gradle_path.write_text(gradle, encoding="utf-8")
 strings_path.write_text(strings, encoding="utf-8")
-print("Applied FoldCraft Renderer branding; DirectGLES remains default; frames in flight=2.")
+print("Applied FoldCraft branding; restricted to Minecraft 1.12.2; DirectGLES default; frames in flight=2.")
