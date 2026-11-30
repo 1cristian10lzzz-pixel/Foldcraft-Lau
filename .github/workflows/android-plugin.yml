@@ -45,6 +45,8 @@ jobs:
         run: sdkmanager 'platforms;android-34' 'build-tools;35.0.0' 'ndk;27.3.13750724' 'cmake;3.22.1'
 
       - name: Fetch pinned MobileGL engine
+        env:
+          GIT_LFS_SKIP_SMUDGE: '1'
         run: |
           git clone https://github.com/MobileGL-Dev/MobileGL.git MobileGL
           git -C MobileGL checkout a54c7b49c9d89d7fe19ab6eaab1e5f0ef26c0ee1
