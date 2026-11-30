@@ -55,3 +55,65 @@ FCL 1.3.4.9 ya incorpora MobileGlues y SFPEW, configuración de MobileGlues, plu
 - 1.12.x performance list: https://github.com/Xielvanic/usefulmods/blob/main/Performance/Performance112.md
 - VintageFix: https://modrinth.com/project/vintagefix
 - FoamFix: https://modrinth.com/mod/foamfix
+
+
+## Arquitectura y límites reales de MobileGL (revisión adicional)
+
+MobileGL no es simplemente un wrapper de GLES: mantiene estado OpenGL en el frontend (MG_Impl / MG_State), transforma y empaqueta comandos por MG_Pipe, y los ejecuta en backends independientes. Espryt usa EGL/GLES 3.x; Magma usa Vulkan. La topología monolith ejecuta frontend y backend en el hilo GL; inproc pasa el trabajo del backend a un segundo hilo mediante un ring buffer; spawn añade proceso y transporte y no es la ruta recomendada para jugar en el mismo móvil. Para este proyecto, solo monolith e inproc son candidatos de uso diario.
+
+El plugin Android de MobileGL ya incluye una pantalla POST para autoprobar el driver GLES/Vulkan y un benchmark corto. Debemos conservarla y registrar sus resultados; no duplicar una prueba superficial en el launcher. La app de plugin también incluye servidor de render, pero no se activará para el juego normal: la propia guía upstream indica que spawn añade complejidad y no es la ruta de menor latencia.
+
+### Controles de runtime que merecen perfiles probados
+
+| Control | Uso y decisión para FoldCraft |
+|---|---|
+| MOBILEGL_BACKEND_TYPE | GLES y Vulkan se prueban por separado; no forzar Vulkan sin POST y juego real aprobado |
+| MOBILEGL_TRANSPORT | Comparar monolith contra inproc; inproc puede ayudar en escenarios CPU-bound, con coste de hasta un frame adicional de latencia |
+| MOBILEGL_FRAMES_IN_FLIGHT | Comparar 2 y 3; 2 limita cola/memoria, 3 puede dar más solapamiento, pero aumenta latencia y buffers |
+| MOBILEGL_ASYNC_SHADER_COMPILE | Mantener el valor upstream inicialmente; medir stutter en primera carga y reload |
+| MOBILEGL_ASYNC_SHADER_COMPILE_THREADS | No fijar más hilos que los núcleos grandes disponibles; comparar default frente a 1-2 en T606 |
+| MOBILEGL_SHADER_CACHE | Mantener activada; desactivarla solo como diagnóstico si aparece un shader incorrecto |
+| MOBILEGL_RELAXED_SEMANTICS | Desactivada por defecto; habilitar como workaround específico y documentado |
+| MOBILEGL_COHERENT_AS_FLUSH | Desactivada salvo que un motor/mod concreto escriba mapas persistentes sin flush |
+| MOBILEGL_DISABLE_TIMERQUERY | Probar como workaround para drivers que fallen con queries; no usar como mejora general |
+| MOBILEGL_ESPRYT_AVOID_SAMPLER_MIPMAP_MIN_FILTER | Activar solo si se reproduce un fallo de mipmap/sampler del driver |
+| MOBILEGL_ESPRYT_USE_ANGLE | No es la ruta base; probar solo si el driver GLES nativo falla y el APK integra las bibliotecas ANGLE necesarias |
+
+Las variables se leen al inicializar la librería; cambiar el entorno después no modifica la sesión ya creada. Cada variante de benchmark debe reiniciar el juego.
+
+### Mali-G52: optimizaciones seguras y límites
+
+Mali usa renderizado tile-based: cada tile se procesa usando almacenamiento on-chip antes de escribir a memoria externa. Esto hace valioso reducir tráfico de memoria, pero un wrapper OpenGL no debe inventar descartes de framebuffer: invalidar color/depth/stencil cuando un mod los reutiliza rompe postprocesado, mapas, shaders o render-to-texture.
+
+Acciones que sí se pueden medir sin cambiar la semántica GL:
+- Mantener la resolución interna a la solicitada por Minecraft; evitar supersampling automático en 720x1600.
+- Vigilar el tamaño de texturas y render targets; no aumentar formatos a 32-bit si un formato más estrecho ya es correcto.
+- No forzar anisotrópico/trilinear globalmente; los contadores Mali muestran coste creciente de filtrado trilinear, 3D y anisotrópico. Respetar la configuración del usuario y ofrecer un perfil opcional de menor filtrado.
+- No sustituir ni recomprimir texturas de mods en runtime de forma opaca. Si se crea un optimizador de recursos, usar solo formatos comprimidos que el driver anuncie y conservar fallback sin compresión.
+- Medir overdraw y coste de transparencias, pero no reordenar llamadas de agua, hojas, partículas, entidades ni renderers de mods desde la capa de compatibilidad.
+- Liberar recursos temporales al destruir/recrear contextos; acotar cachés y evitar duplicar copias CPU/GPU de texturas.
+- Comparar el uso de 2 y 3 frames in flight y monolith/inproc con frame-time y latencia, no solo FPS promedio.
+- Evaluar el comportamiento térmico durante 20 minutos o más; un pico de FPS frío no es un perfil válido.
+
+### Compatibilidad 1.12.2: pruebas que no se pueden saltar
+
+La evidencia de mods de 1.12.2 muestra dependencias reales de VBO y display lists; algunos caminos de OptiFine pueden volver a display lists por limitaciones de capacidades, y fallos de estado de buffers pueden romper renderizado de JEI. Por eso:
+- Mantener correctos los límites entre client-memory vertex arrays y VBO bindings.
+- Probar display lists (crear, compilar, llamar, borrar) y VBO/VAO por separado.
+- Probar fixed-function, matrices, alpha test, blending, depth/stencil, texture combiners, FBO y readback.
+- Probar restauración de estado al salir de un renderer de mod y antes de renderizar GUI/inventario.
+- No fusionar draw calls ni cambiar el orden de transparencias de terceros sin una capa de opt-in y pruebas de equivalencia.
+- Registrar GL errors con contexto, hilo, llamada y frame; evitar spam ilimitado con rate-limit y contador agregado.
+
+### Fuentes técnicas adicionales
+- MobileGL user guide: https://github.com/MobileGL-Dev/MobileGL/blob/main/userguide/README.md
+- MobileGL configuration: https://github.com/MobileGL-Dev/MobileGL/blob/main/userguide/configuration.md
+- MobileGL Android plugin: https://github.com/MobileGL-Dev/MobileGL/blob/main/userguide/android-plugin.md
+- MobileGL troubleshooting: https://github.com/MobileGL-Dev/MobileGL/blob/main/userguide/troubleshooting.md
+- Arm Mali-G52 Performance Counters: https://support.arm.com/documentation/102750/0109/Shader-core-texture-unit
+- Arm tile-based rendering: https://support.arm.com/documentation/102662/0100/Tile-based-GPUs
+- Arm mobile graphics optimization: https://support.arm.com/documentation/102643/0100/Overview
+- Android GPU Inspector frame profiler: https://developer.android.com/agi/frame-trace/frame-profiler
+- Khronos OpenGL / OpenGL ES CTS: https://github.com/KhronosGroup/VK-GL-CTS
+- OptiFine 1.12.2 display-list/VBO regression: https://github.com/sp614x/optifine/issues/2167
+- JEI 1.12.2 VBO binding regression report: https://github.com/mezz/JustEnoughItems/issues/1899
