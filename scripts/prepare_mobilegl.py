@@ -27,6 +27,12 @@ for old, new in replacements.items():
         raise SystemExit(f"expected exactly one occurrence of {old!r}, found {count}; upstream changed, review patch")
     gradle = gradle.replace(old, new, 1)
 
+legacy_backend = 'put("MOBILEGL_BACKEND_TYPE", "DirectGLES")'
+if gradle.count(legacy_backend) != 2:
+    raise SystemExit("expected both legacy environment blocks; review upstream plugin changes")
+gradle = gradle.replace(legacy_backend, legacy_backend + '
+                put("MOBILEGL_FRAMES_IN_FLIGHT", "2")', 2)
+
 old_label = '<string name="app_name">MobileGL</string>'
 if strings.count(old_label) != 1:
     raise SystemExit("upstream app_name changed; review branding patch")
