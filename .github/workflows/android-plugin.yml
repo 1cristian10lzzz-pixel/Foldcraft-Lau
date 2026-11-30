@@ -11,6 +11,10 @@ on:
       - 'THIRD_PARTY_NOTICES.md'
       - '.github/workflows/android-plugin.yml'
 
+concurrency:
+  group: foldcraft-renderer-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
