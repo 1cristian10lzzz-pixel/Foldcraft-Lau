@@ -38,7 +38,7 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Install native toolchain
-        run: sdkmanager 'platforms;android-34' 'ndk;27.3.13750724' 'cmake;3.22.1'
+        run: sdkmanager 'platforms;android-34' 'build-tools;35.0.0' 'ndk;27.3.13750724' 'cmake;3.22.1'
 
       - name: Fetch pinned MobileGL engine
         run: |
@@ -65,7 +65,7 @@ jobs:
 
       - name: Build installable debug APK
         run: |
-          gradle -p MobileGL/android-plugin :app:assemblePluginDebug \\
+          gradle -p MobileGL/android-plugin :app:assemblePluginDebug \
             -Pmobilegl.abis=arm64-v8a \\
             -Pmobilegl.buildDisaggregated=ON \\
             -Pmobilegl.buildDisaggregatedInproc=ON
@@ -75,7 +75,7 @@ jobs:
           find MobileGL/android-plugin/app/build/outputs/apk/plugin -type f -name '*.apk' -print
           test -n "$(find MobileGL/android-plugin/app/build/outputs/apk/plugin/release -type f -name '*.apk' -print -quit)"
           test -n "$(find MobileGL/android-plugin/app/build/outputs/apk/plugin/debug -type f -name '*.apk' -print -quit)"
-          apksigner verify --verbose "$(find MobileGL/android-plugin/app/build/outputs/apk/plugin/debug -type f -name '*.apk' -print -quit)"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$(find MobileGL/android-plugin/app/build/outputs/apk/plugin/debug -type f -name '*.apk' -print -quit)"
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
