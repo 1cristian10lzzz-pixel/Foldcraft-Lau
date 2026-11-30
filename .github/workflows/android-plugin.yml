@@ -66,8 +66,8 @@ jobs:
       - name: Build installable debug APK
         run: |
           gradle -p MobileGL/android-plugin :app:assemblePluginDebug \
-            -Pmobilegl.abis=arm64-v8a \\
-            -Pmobilegl.buildDisaggregated=ON \\
+            -Pmobilegl.abis=arm64-v8a \
+            -Pmobilegl.buildDisaggregated=ON \
             -Pmobilegl.buildDisaggregatedInproc=ON
 
       - name: Verify APK outputs
