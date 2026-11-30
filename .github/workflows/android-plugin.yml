@@ -1,0 +1,64 @@
+name: Build FoldCraft Renderer (Android)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - 'docs/**'
+      - 'README.md'
+      - 'THIRD_PARTY_NOTICES.md'
+      - '.github/workflows/android-plugin.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm64:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout FoldCraft Renderer
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install native toolchain
+        run: sdkmanager 'ndk;27.3.13750724' 'cmake;3.22.1'
+
+      - name: Fetch pinned MobileGL engine
+        run: |
+          git clone https://github.com/MobileGL-Dev/MobileGL.git MobileGL
+          git -C MobileGL checkout a54c7b49c9d89d7fe19ab6eaab1e5f0ef26c0ee1
+          git -C MobileGL submodule update --init --recursive
+
+      - name: Prepare glslang sources
+        run: python3 MobileGL/3rdparty/glslang/update_glslang_sources.py
+
+      - name: Apply FoldCraft profile
+        run: |
+          python3 scripts/prepare_mobilegl.py \
+            MobileGL/android-plugin/app/build.gradle.kts \
+            MobileGL/android-plugin/app/src/main/res/values/strings.xml
+
+      - name: Build renderer plugin
+        run: |
+          gradle -p MobileGL/android-plugin :app:assemblePluginRelease \
+            -Pmobilegl.abis=arm64-v8a \
+            -Pmobilegl.buildDisaggregated=OFF \
+            -Pmobilegl.enableLto=ON
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FoldCraft-Renderer-arm64-v8a
+          path: MobileGL/android-plugin/app/build/outputs/apk/plugin/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
