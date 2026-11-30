@@ -43,7 +43,7 @@ GitHub Actions descarga una revisión fija de MobileGL, inicializa sus submódul
 
 Workflow: `.github/workflows/android-plugin.yml`
 
-Para compilar manualmente se necesita Java 21, Android NDK `27.3.13750724`, CMake `3.22.1`, Gradle compatible con AGP 8.6 y Python 3.
+Para compilar manualmente se necesita Java 17, Android NDK `27.3.13750724`, CMake `3.22.1`, Gradle compatible con AGP 8.6 y Python 3.
 
 ## Documentación
 
