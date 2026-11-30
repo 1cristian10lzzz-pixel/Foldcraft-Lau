@@ -5,6 +5,9 @@ No existe un único backend que gane en compatibilidad, extensiones OpenGL y vel
 
 ## Backends estudiados
 
+### MobileGL — base del primer plugin FoldCraft
+MobileGL implementa OpenGL de escritorio sobre GLES o Vulkan mediante capas de frontend, estado GL/EGL y backend. La guía de compilación del proyecto fija NDK 27.3.13750724, JDK 17, Gradle 8.10.2, Android SDK 34 y CMake 3.22.1; el plugin Android requiere `android-plugin/` y su build oficial usa `buildDisaggregated=ON` y `buildDisaggregatedInproc=ON` para la ruta in-process. Android requiere API 26 o superior y ARM64 en esta configuración. No se debe anunciar como motor original de FoldCraft: es la base upstream sobre la que se añaden branding y configuración. Su documentación recomienda validar capabilities, CTS/Piglit/POST y trazas por backend/driver; la compatibilidad efectiva depende de GPU, GLES/Vulkan y workload.
+
 ### MobileGlues — candidato GLES 3.x principal
 Implementación GL sobre OpenGL ES 3.x diseñada para Minecraft Java. Su documentación declara soporte para Sodium, Iris/OptiFine y mods con rutinas gráficas propias; incluye conversión GLSL y caché de shaders. Riesgos: requiere GLES 3.x y el soporte depende de GPU, driver, shader y ruta fixed-function. FCL publica LGPL-2.1 para MobileGlues; revisar la versión y avisos exactos antes de enlazar código.
 
@@ -15,7 +18,7 @@ GL4ES traduce OpenGL de escritorio a OpenGL ES y es útil para aplicaciones lega
 Zink implementa OpenGL sobre Vulkan y puede ofrecer cobertura amplia de funciones GL. Será una ruta experimental/opcional: el coste de traducción, memoria y estabilidad depende del dispositivo. No se integrará Mesa completo en el primer APK.
 
 ### SFPEW
-FCL 1.3.4.8 trata SFPEW como capa de compatibilidad fixed-function, no como backend completo. La integración enruta EGL y vacía lotes inmediatos en makeCurrent/swap. FCL evita la capa si detecta mods que ya emulan FPE (Angelica/Actinium). No apilar dos emuladores FPE.
+FCL 1.3.4.9 trata SFPEW como capa de compatibilidad fixed-function, no como backend completo. La integración enruta EGL y vacía lotes inmediatos en makeCurrent/swap. FCL evita la capa si detecta mods que ya emulan FPE (Angelica/Actinium). No apilar dos emuladores FPE.
 
 ## Optimizadores y mods 1.12.2 estudiados
 
@@ -30,6 +33,9 @@ FCL 1.3.4.8 trata SFPEW como capa de compatibilidad fixed-function, no como back
 | Entity/Particle Culling | Evitar dibujar objetos fuera de vista | Culling incorrecto rompe renderers especiales |
 
 Estos mods no son renderers; son referencias para el ecosistema 1.12.2. No se importará código sin revisar licencia, atribución y conflictos.
+
+## Cambios relevantes del launcher (noviembre de 2026)
+FCL 1.3.4.9 ya incorpora MobileGlues y SFPEW, configuración de MobileGlues, plugin manager y overrides de renderer por versión. Esto cambia la estrategia: no duplicar esas funciones del launcher; el plugin FoldCraft debe centrarse en diagnóstico/capacidades específicas del backend, perfil Mali, compatibilidad con 1.12.2 y pruebas medibles. La capa SFPEW debe seguir siendo opcional y no duplicarse cuando Angelica/Actinium aporta su propia FPE.
 
 ## Decisiones
 1. GLES 3.x como ruta principal candidata, con detección de capacidades y fallback.
