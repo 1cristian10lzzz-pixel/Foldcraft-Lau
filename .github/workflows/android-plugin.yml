@@ -28,9 +28,6 @@ jobs:
       - name: Test FoldCraft profile patch
         run: python3 scripts/test_prepare_mobilegl.py
 
-      - name: Test FoldCraft profile patch
-        run: python3 scripts/test_prepare_mobilegl.py
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
