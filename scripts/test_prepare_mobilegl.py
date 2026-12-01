@@ -49,6 +49,13 @@ class PrepareMobileGLTests(unittest.TestCase):
         self.assertIn('customizable("MOBILEGL_FRAMES_IN_FLIGHT", "2",', out_gradle)
         self.assertIn('<string name="app_name">FoldCraft Renderer</string>', out_strings)
 
+    def test_ci_builds_low_latency_monolith_for_minecraft_1122(self):
+        workflow = (ROOT / ".github" / "workflows" / "android-plugin.yml").read_text(encoding="utf-8")
+        self.assertEqual(workflow.count("-Pmobilegl.buildDisaggregated=OFF"), 2)
+        self.assertEqual(workflow.count("-Pmobilegl.buildDisaggregatedInproc=OFF"), 2)
+        self.assertNotIn("-Pmobilegl.buildDisaggregated=ON", workflow)
+        self.assertNotIn("-Pmobilegl.buildDisaggregatedInproc=ON", workflow)
+
     def test_fails_closed_when_upstream_anchor_changes(self):
         gradle, strings = self.fixture()
         gradle = gradle.replace('rendererName = "MobileGL"', 'rendererName = "ChangedUpstream"')
