@@ -71,3 +71,10 @@ Para compilar manualmente se necesita Java 17, Android NDK `27.3.13750724`, CMak
 - Vintagium: https://modrinth.com/mod/vintagium
 - VintageFix: https://modrinth.com/project/vintagefix
 - Optimización 1.12.x: https://github.com/Xielvanic/usefulmods/blob/main/Performance/Performance112.md
+
+
+## Incidencia conocida: fixed-function en 1.12.2
+
+Minecraft 1.12.2 usa operaciones OpenGL legacy. MobileGL anuncia un perfil Core y no aporta por sí solo el pipeline fixed-function. En FCL 1.3.4.4+ prueba el plugin externo con la capa oficial **SFPEW compatibility layer (renderer plugins)** activada en Renderer selection → Advanced. En FCL 1.3.4.9 está desactivada por defecto. No actives SFPEW si Angelica/Actinium u otro mod ya implementa FPE. Esta ruta todavía necesita validación específica con Forge 1.12.2; no se considera certificada por la prueba FCL de 1.8.9.
+
+El análisis del último registro está en `docs/LOG_ANALYSIS_2026-12-01.md`. El archivo muestra 1.342 errores GL_INVALID_ENUM, pero no incluye GL_VENDOR/GL_RENDERER/GL_VERSION ni identifica el backend. Se necesita el log exportado de FCL para atribuirlos al renderer exacto.
