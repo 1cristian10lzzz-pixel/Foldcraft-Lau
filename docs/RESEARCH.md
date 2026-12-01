@@ -130,3 +130,12 @@ Fuentes primarias:
 - FCL MobileGlues/1.12.2 issue: https://github.com/FCL-Team/FoldCraftLauncher/issues/841
 - Amethyst-Android: https://github.com/AngelAuraMC/Amethyst-Android
 - ZalithLauncher2: https://github.com/MrShanMan/ZalithLauncher2
+
+
+## Incidencia real detectada en latest.log (01-12-2026)
+
+El análisis cuantificado está en `docs/LOG_ANALYSIS_2026-12-01.md`: 1.342 errores GL_INVALID_ENUM (1280), desde pre-startup y repetidos en post-render. Forge 14.23.5.2864 sí termina de cargar los cuatro componentes base; por tanto el problema principal observado es el camino de llamadas GL, no el arranque de Forge. El log no expone GL_VENDOR/GL_RENDERER/GL_VERSION ni el backend, así que no atribuirlo como certeza a una biblioteca concreta.
+
+Hipótesis prioritaria: Minecraft 1.12.2 invoca fixed-function y el perfil Core de MobileGL no implementa ese pipeline por sí solo. En FCL 1.3.4.4+ la capa SFPEW para plugins externos se activa desde Renderer selection → Advanced; FCL 1.3.4.9 la deja apagada por defecto. Se requiere prueba con SFPEW estricto y Forge 1.12.2. La evidencia upstream de 1.8.9 no certifica 1.12.2.
+
+Cambio de perfil de build: se desactiva la topología disaggregated/inproc para el build base. Se compila monolith, DirectGLES y 2 frames in flight; se conserva inproc para una variante A/B posterior, no como default de diagnóstico. Esto evita introducir un segundo hilo/transporte mientras se depura compatibilidad y latencia; no se presenta como solución demostrada a GL_INVALID_ENUM.
