@@ -117,3 +117,16 @@ La evidencia de mods de 1.12.2 muestra dependencias reales de VBO y display list
 - Khronos OpenGL / OpenGL ES CTS: https://github.com/KhronosGroup/VK-GL-CTS
 - OptiFine 1.12.2 display-list/VBO regression: https://github.com/sp614x/optifine/issues/2167
 - JEI 1.12.2 VBO binding regression report: https://github.com/mezz/JustEnoughItems/issues/1899
+
+## Auditoría comparativa de launchers y renderers (30-11-2026)
+
+Se añadió el informe completo en [RENDERER_AUDIT_2026.md](RENDERER_AUDIT_2026.md). Corrección estratégica: no asumir GLES 3.x/MobileGL como renderer recomendado para 1.12.2. Pojav documenta Holy GL4ES con OpenGL 2.1 y soporte vanilla de todas las versiones; LTW se limita a 1.17+; Zink en Mali suele exponer GL 3.1/3.2 y tiene restricciones en versiones antiguas. FCL 1.3.4.4+ integra SFPEW como capa para fixed-function y documenta una prueba explícita con 1.8.9, no con 1.12.2 + Forge. MobileGlues tampoco se debe declarar compatible con 1.12.2: FCL issue #841 documenta un caso de pantalla negra/incompatibilidad y la respuesta indica que no soporta esa versión. MobileGL Core Profile 4.6 necesita validación adicional y no es sustituto automático de GL Compatibility.
+
+Nueva estrategia: GL4ES integrado en FCL es el baseline A para 1.12.2; MobileGL + SFPEW oficial de FCL es candidato B experimental; Zink/Vulkan se mantienen como pruebas opcionales. El plugin no debe duplicar SFPEW ni MobileGlues. La selección final depende de pruebas en el dispositivo, no de la versión OpenGL declarada.
+
+Fuentes primarias:
+- Pojav renderer matrix: https://www.pojav.ru/wiki/faq/android/RENDERERS.html
+- FCL releases (1.3.4.4 / 1.3.4.9): https://github.com/FCL-Team/FoldCraftLauncher/releases
+- FCL MobileGlues/1.12.2 issue: https://github.com/FCL-Team/FoldCraftLauncher/issues/841
+- Amethyst-Android: https://github.com/AngelAuraMC/Amethyst-Android
+- ZalithLauncher2: https://github.com/MrShanMan/ZalithLauncher2
