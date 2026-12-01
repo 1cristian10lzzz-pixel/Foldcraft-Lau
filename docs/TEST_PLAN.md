@@ -62,3 +62,29 @@ Matriz A/B obligatoria: GLES monolith 2 frames, GLES inproc 2 frames, GLES inpro
 ## Diagnóstico obligatorio
 
 Guardar GL_VENDOR, GL_RENDERER, GL_VERSION, GLSL, EGL, lista de extensiones, Vulkan device/API si existe, Android API/ABI, versión de plugin y commit del motor. Adjuntar logcat MobileGL, MobileGLServer y buffer crash si el proceso cae. El POST del plugin es un prechequeo del driver; no sustituye la prueba Minecraft/Forge ni equivale a certificación Khronos CTS.
+
+## Matriz de selección de renderer (añadida 30-11-2026)
+
+Objetivo de versión: Minecraft 1.12.2 + Forge 14.23.5.2864. No inferir compatibilidad por el número OpenGL anunciado.
+
+| Perfil | Renderer | Compatibilidad legacy | Estado |
+|---|---|---|---|
+| A | GL4ES integrado en FCL | Backend legacy de referencia | Baseline obligatorio |
+| B | MobileGL DirectGLES monolith + SFPEW oficial FCL | Fixed-function a validar | Experimental |
+| C | MobileGL DirectGLES inproc + SFPEW oficial FCL | Fixed-function a validar | Experimental |
+| D | MobileGL DirectVulkan + SFPEW oficial FCL | Solo si POST Vulkan pasa | Experimental |
+| E | Zink integrado en FCL | Extensiones GL sobre Vulkan | Control opcional; no default |
+
+Para plugins externos, SFPEW puede requerir activación desde Advanced Settings del selector de renderers de FCL; confirmar versión exacta de FCL y que no esté instalado un mod que ya emule FPE (Angelica/Actinium). No instalar una segunda capa propia.
+
+### Compatibilidad legacy obligatoria
+- Display lists: crear, compilar, llamar y borrar.
+- Client arrays, VBO/VAO y transiciones entre ambos.
+- Matrices fixed-function, alpha test, texture combiners y estados de iluminación.
+- Blend/depth/stencil, FBO, readback y mipmaps.
+- Restauración de estado después de GUI, JEI, entidades y renderers de mods.
+
+### Comparación de rendimiento
+Tres pasadas por perfil, misma escena y configuración; registrar FPS medio, 1% low, frame time p50/p95/p99, carga inicial, reload, memoria, temperatura y throttling. Mantener sesiones de 20–30 minutos. No publicar ganancias hasta comparar con baseline A en el mismo teléfono.
+
+No existe todavía resultado de compatibilidad en el ZTE ni benchmark real. El informe documental es docs/RENDERER_AUDIT_2026.md.
