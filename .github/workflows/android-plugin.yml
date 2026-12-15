@@ -10,6 +10,14 @@ on:
       - 'README.md'
       - 'THIRD_PARTY_NOTICES.md'
       - '.github/workflows/android-plugin.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - 'docs/**'
+      - 'README.md'
+      - 'THIRD_PARTY_NOTICES.md'
+      - '.github/workflows/android-plugin.yml'
 
 concurrency:
   group: foldcraft-renderer-${{ github.ref }}
@@ -25,8 +33,8 @@ jobs:
       - name: Checkout FoldCraft Renderer
         uses: actions/checkout@v4
 
-      - name: Test FoldCraft profile patch
-        run: python3 scripts/test_prepare_mobilegl.py
+      - name: Run repository regression tests
+        run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -80,19 +88,36 @@ jobs:
             -Pmobilegl.buildDisaggregated=OFF \
             -Pmobilegl.buildDisaggregatedInproc=OFF
 
-      - name: Verify APK outputs
+      - name: Verify and stage APK outputs
+        shell: bash
         run: |
-          find MobileGL/android-plugin/app/build/outputs/apk/plugin -type f -name '*.apk' -print
-          test -n "$(find MobileGL/android-plugin/app/build/outputs/apk/plugin/release -type f -name '*.apk' -print -quit)"
-          test -n "$(find MobileGL/android-plugin/app/build/outputs/apk/plugin/debug -type f -name '*.apk' -print -quit)"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$(find MobileGL/android-plugin/app/build/outputs/apk/plugin/debug -type f -name '*.apk' -print -quit)"
+          set -euo pipefail
+          RELEASE_APK="$(find MobileGL/android-plugin/app/build/outputs/apk/plugin/release -type f -name '*.apk' -print -quit)"
+          DEBUG_APK="$(find MobileGL/android-plugin/app/build/outputs/apk/plugin/debug -type f -name '*.apk' -print -quit)"
+          test -n "$RELEASE_APK"
+          test -n "$DEBUG_APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$DEBUG_APK"
+          mkdir -p dist
+          cp "$RELEASE_APK" dist/FoldCraft-Renderer-arm64-v8a-release.apk
+          cp "$DEBUG_APK" dist/FoldCraft-Renderer-arm64-v8a-debug.apk
+          sha256sum dist/*.apk > dist/SHA256SUMS.txt
+          {
+            echo "Project: FoldCraft Renderer"
+            echo "Repository: ${{ github.repository }}"
+            echo "Commit: ${{ github.sha }}"
+            echo "MobileGL upstream commit: a54c7b49c9d89d7fe19ab6eaab1e5f0ef26c0ee1"
+            echo "ABI: arm64-v8a"
+            echo "Backend default: DirectGLES"
+            echo "Frames in flight: 2"
+            echo "Minecraft target: 1.12.2"
+            echo "Forge target: 14.23.5.2864"
+            echo "Debug APK signature: verified with apksigner"
+          } > dist/BUILD_INFO.txt
 
-      - name: Upload APKs
+      - name: Upload APKs and build manifest
         uses: actions/upload-artifact@v4
         with:
-          name: FoldCraft-Renderer-arm64-v8a
-          path: |
-            MobileGL/android-plugin/app/build/outputs/apk/plugin/release/*.apk
-            MobileGL/android-plugin/app/build/outputs/apk/plugin/debug/*.apk
+          name: FoldCraft-Renderer-arm64-v8a-${{ github.sha }}
+          path: dist/*
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
